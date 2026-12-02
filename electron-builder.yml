@@ -1,0 +1,30 @@
+appId: com.cdclone.copilot
+productName: CD Clone Copilot
+copyright: Personal free desktop copilot build
+directories:
+  output: release
+electronDist: node_modules/electron/dist
+asar: true
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+  signAndEditExecutable: false
+portable:
+  artifactName: CD-Clone-Copilot-${version}-portable.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: false
+  artifactName: CD-Clone-Copilot-${version}-setup.exe
