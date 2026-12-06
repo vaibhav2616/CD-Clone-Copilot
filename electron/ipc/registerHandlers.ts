@@ -135,6 +135,7 @@ function sleep(ms: number): Promise<void> {
 export interface RegisteredIpcRuntime {
   getSettings: () => AppSettings;
   buildBootstrapPayload: () => AppBootstrapPayload;
+  clearClickThrough: () => void;
   handlePanicWipe: () => Promise<void>;
   dispose: () => Promise<void>;
 }
@@ -1213,9 +1214,26 @@ export function registerIpcHandlers(
 
   logInfo('ipc', 'Registered all IPC handlers');
 
+  const clearClickThrough = (): void => {
+    if (!settings.stealth.clickThrough) {
+      return;
+    }
+    settings = updateSettings(
+      {
+        stealth: {
+          ...settings.stealth,
+          clickThrough: false,
+        },
+      },
+      settings,
+    );
+    windowCoordinator.broadcast('hud:settings-updated', settings);
+  };
+
   return {
     getSettings: () => settings,
     buildBootstrapPayload,
+    clearClickThrough,
     handlePanicWipe,
     dispose: async () => {
       if (disposed) return;

@@ -1,8 +1,13 @@
 {
   "name": "cd-clone-copilot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Unified free personal Windows AI desktop copilot combining stealth live-call coaching and technical HUD workflows",
   "author": "Personal Local Build",
+  "contributors": [
+    {
+      "name": "Antigravity"
+    }
+  ],
   "private": true,
   "type": "module",
   "main": "dist-electron/main.cjs",

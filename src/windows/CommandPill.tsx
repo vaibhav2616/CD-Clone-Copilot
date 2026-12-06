@@ -150,13 +150,19 @@ export function CommandPill({
     };
   }, [cancelLeaveCollapse]);
 
-  // Global mouseup ends cursor-poll drag cleanly
+  // Global mouseup/pointerup/blur ends cursor-poll drag cleanly
   useEffect(() => {
     const handleMouseUp = () => {
       void ipcClient.endDrag();
     };
     window.addEventListener('mouseup', handleMouseUp);
-    return () => window.removeEventListener('mouseup', handleMouseUp);
+    window.addEventListener('pointerup', handleMouseUp);
+    window.addEventListener('blur', handleMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('pointerup', handleMouseUp);
+      window.removeEventListener('blur', handleMouseUp);
+    };
   }, []);
 
   // Sole Audio Capture Owner: serialize start/stop transitions to prevent stream leaks on rapid mode switches
@@ -454,7 +460,7 @@ export function CommandPill({
         data-testid="pill-drag-bar"
         onMouseDown={handleDragRegionMouseDown}
         style={surfaceStyle}
-        className={`hud-surface h-[42px] w-full rounded-xl px-2 flex items-center justify-between gap-1 text-slate-200 select-none cursor-grab active:cursor-grabbing transition-shadow ${
+        className={`hud-surface h-[42px] shrink-0 w-full rounded-xl px-2 flex items-center justify-between gap-1 text-slate-200 select-none cursor-grab active:cursor-grabbing transition-shadow ${
           settings.stealth.opaqueMode ? 'opaque-mode' : ''
         } ${fileDragActive ? 'ring-2 ring-emerald-400/80' : ''}`}
       >

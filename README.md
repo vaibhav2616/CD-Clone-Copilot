@@ -110,10 +110,16 @@ npm run dist:win    # Build Windows portable + NSIS installer .exe into release/
 
 ### Windows `.exe` Packaging
 `npm run dist:win` outputs unsigned local binaries to `release/`:
-- `CD-Clone-Copilot-1.0.0-portable.exe` — Run directly with no installer.
-- `CD-Clone-Copilot-1.0.0-setup.exe` — Standard NSIS installer (does not auto-launch after install or register login startup).
+- `CD-Clone-Copilot-1.0.1-portable.exe` — Run directly with no installer.
+- `CD-Clone-Copilot-1.0.1-setup.exe` — Standard NSIS installer (does not auto-launch after install or register login startup).
 
 Because binaries are unsigned local builds, Windows SmartScreen may show an unrecognized-app prompt the first time you run them on another PC.
+
+---
+
+## Contributors
+- **vaibhav2616** — Project owner
+- **Antigravity** — Architecture, bug fixes, packaging, and QA automation
 
 ---
 

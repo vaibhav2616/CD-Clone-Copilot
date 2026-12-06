@@ -107,6 +107,30 @@ export function buildStealthStatus(
   };
 }
 
+export function computeRestoredPillBounds(
+  currentBounds: RectBounds,
+  workAreas: readonly RectBounds[],
+  fallbackWorkArea: RectBounds,
+): RectBounds {
+  const safeW = currentBounds.width > 0 ? currentBounds.width : PILL_WIDTH;
+  const safeH = currentBounds.height > 0 ? currentBounds.height : PILL_HEIGHT_COLLAPSED;
+
+  const isOnAnyDisplay = workAreas.some((wa) => {
+    const overlapX =
+      Math.min(currentBounds.x + safeW, wa.x + wa.width) - Math.max(currentBounds.x, wa.x);
+    const overlapY =
+      Math.min(currentBounds.y + safeH, wa.y + wa.height) - Math.max(currentBounds.y, wa.y);
+    const topEdgeVisible = currentBounds.y >= wa.y && currentBounds.y <= wa.y + wa.height - 24;
+    return overlapX >= Math.min(safeW, 120) && overlapY >= Math.min(safeH, 32) && topEdgeVisible;
+  });
+
+  if (isOnAnyDisplay) {
+    return { ...currentBounds, width: safeW, height: safeH };
+  }
+
+  return computePillTopCenterBounds(fallbackWorkArea, safeH);
+}
+
 export function isAllowedNavigationUrl(
   targetUrl: string,
   devServerUrl?: string,
@@ -263,6 +287,7 @@ export class WindowCoordinator {
       hasShadow: false,
       resizable: false,
       focusable: false,
+      acceptFirstMouse: true,
       skipTaskbar: true,
       alwaysOnTop: true,
       show: false,
@@ -300,6 +325,7 @@ export class WindowCoordinator {
       hasShadow: false,
       resizable: true,
       focusable: false,
+      acceptFirstMouse: true,
       skipTaskbar: true,
       alwaysOnTop: true,
       show: false,
@@ -420,6 +446,15 @@ export class WindowCoordinator {
         }
         try {
           win.setAlwaysOnTop(true, 'screen-saver', 1);
+        } catch {
+          // ignore
+        }
+        try {
+          if ((label === 'pill' || label === 'answer') && this.stealthConfig.clickThrough) {
+            win.setIgnoreMouseEvents(true, { forward: true });
+          } else {
+            win.setIgnoreMouseEvents(false);
+          }
         } catch {
           // ignore
         }
@@ -568,6 +603,7 @@ export class WindowCoordinator {
   }
 
   openAnswer(): void {
+    this.endDrag();
     const pill = this.getWindow('pill');
     const answer = this.getWindow('answer');
     if (!answer) return;
@@ -656,6 +692,7 @@ export class WindowCoordinator {
   }
 
   openSettings(tab?: SettingsTabId, opts?: { onboarding?: boolean }): void {
+    this.endDrag();
     const settingsWin = this.getWindow('settings');
     if (!settingsWin) return;
 
@@ -827,15 +864,58 @@ export class WindowCoordinator {
   }
 
   restoreOnSecondInstance(onboardingCompleted: boolean): void {
+    this.endDrag();
+    if (this.snipperOpen) {
+      this.closeSnipper();
+    } else {
+      const snipper = this.getWindow('snipper');
+      if (snipper && snipper.isVisible()) {
+        snipper.hide();
+      }
+    }
+
+    // Always restore full mouse interactivity when relaunched via shortcut.
+    this.stealthConfig = {
+      ...this.stealthConfig,
+      clickThrough: false,
+    };
+
     this.hudVisible = true;
     const pill = this.getWindow('pill');
     if (pill) {
+      try {
+        const { screen } = getElectron();
+        const displays = screen.getAllDisplays();
+        const workAreas = displays.map((d) => d.workArea);
+        const primary = screen.getPrimaryDisplay().workArea;
+        const current = pill.getBounds();
+        const next = computeRestoredPillBounds(current, workAreas, primary);
+        if (next.x !== current.x || next.y !== current.y) {
+          pill.setBounds(next);
+        }
+      } catch {
+        // ignore if screen API unavailable
+      }
       this.applyCommonStealthProps(pill, 'pill');
+      pill.setIgnoreMouseEvents(false);
       pill.showInactive();
+      try {
+        pill.moveTop();
+      } catch {
+        // ignore
+      }
+    }
+
+    if (this.answerOpen) {
+      this.openAnswer();
     }
     if (!onboardingCompleted) {
       this.openSettings(undefined, { onboarding: true });
+    } else if (this.settingsOpen) {
+      this.openSettings();
     }
+
+    this.broadcast('hud:stealth-changed', this.getStealthStatus());
     this.emitVisibility();
   }
 

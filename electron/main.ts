@@ -232,6 +232,7 @@ if (isSmokeTest) {
   } else {
     app.on('second-instance', () => {
       if (!windowCoordinator) return;
+      ipcRuntime?.clearClickThrough();
       const currentSettings = ipcRuntime ? ipcRuntime.getSettings() : loadSettings();
       windowCoordinator.restoreOnSecondInstance(currentSettings.onboardingCompleted);
     });

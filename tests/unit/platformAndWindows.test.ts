@@ -29,6 +29,7 @@ import {
   computeAnswerBounds,
   computeDragPosition,
   computePillTopCenterBounds,
+  computeRestoredPillBounds,
   isAllowedNavigationUrl,
   shouldApplyContentProtection,
 } from '../../electron/windows/windowCoordinator';
@@ -306,5 +307,29 @@ describe('ShortcutManager & WindowCoordinator pure helpers', () => {
     expect(isAllowedNavigationUrl('http://127.0.0.1:5173/?surface=pill', 'http://127.0.0.1:5173')).toBe(true);
     expect(isAllowedNavigationUrl('http://127.0.0.1:9999/bad', 'http://127.0.0.1:5173')).toBe(false);
     expect(isAllowedNavigationUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('recenters pill when restored off-screen or disconnected from active displays', () => {
+    const primary = { x: 0, y: 0, width: 1536, height: 816 };
+    const onScreen = { x: 444, y: 12, width: 648, height: 54 };
+    expect(computeRestoredPillBounds(onScreen, [primary], primary)).toEqual(onScreen);
+
+    // Off-screen (e.g. unplugged second monitor at x=2200)
+    const offScreen = { x: 2200, y: 100, width: 648, height: 54 };
+    expect(computeRestoredPillBounds(offScreen, [primary], primary)).toEqual({
+      x: 444,
+      y: 14,
+      width: 648,
+      height: 54,
+    });
+
+    // Partially clipped far off top edge
+    const clippedTop = { x: 444, y: -50, width: 648, height: 54 };
+    expect(computeRestoredPillBounds(clippedTop, [primary], primary)).toEqual({
+      x: 444,
+      y: 14,
+      width: 648,
+      height: 54,
+    });
   });
 });
