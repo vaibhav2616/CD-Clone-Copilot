@@ -199,6 +199,7 @@ export interface AppSettings {
   keybinds: KeybindMap;
   onboardingCompleted: boolean;
   launchAtLogin?: boolean;
+  settingsVersion?: number;
 }
 
 export interface CandidateProfile {

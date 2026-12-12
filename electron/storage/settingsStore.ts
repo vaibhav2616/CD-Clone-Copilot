@@ -46,6 +46,8 @@ const VALID_GEMINI_LIVE_MODES = new Set<GeminiLiveMode>([
 const VALID_AUDIO_SOURCES = new Set<AudioSourceMode>(['dual', 'loopback', 'mic']);
 const VALID_IMAGE_QUALITIES = new Set<ImageQuality>(['low', 'medium', 'high']);
 
+export const CURRENT_SETTINGS_VERSION = 2;
+
 export function createDefaultRoutes(): ProviderRoute[] {
   return [
     {
@@ -111,7 +113,7 @@ export function createDefaultSettings(): AppSettings {
     fontSize: 15,
     stealth: {
       excludeFromCapture: true,
-      nonActivating: true,
+      nonActivating: false,
       opaqueMode: false,
       clickThrough: false,
       opacity: 0.92,
@@ -124,6 +126,7 @@ export function createDefaultSettings(): AppSettings {
     keybinds: { ...DEFAULT_KEYBINDS },
     onboardingCompleted: false,
     launchAtLogin: false,
+    settingsVersion: CURRENT_SETTINGS_VERSION,
   };
 }
 
@@ -315,6 +318,17 @@ export function parseSavedSettings(raw: string): AppSettings {
     recovered.launchAtLogin = obj.launchAtLogin;
   }
 
+  const savedVersion =
+    isFiniteNumber(obj.settingsVersion) ? Math.floor(obj.settingsVersion) : 1;
+  if (savedVersion < CURRENT_SETTINGS_VERSION) {
+    // Migrate v1 -> v2: disable WS_EX_NOACTIVATE by default so overlay HUD receives mouse clicks reliably.
+    recovered.stealth = {
+      ...recovered.stealth,
+      nonActivating: false,
+    };
+  }
+  recovered.settingsVersion = CURRENT_SETTINGS_VERSION;
+
   return recovered;
 }
 
@@ -477,6 +491,10 @@ export function normalizeLoadedSettings(
     keybinds: normalizeKeybindMap(settings.keybinds),
     onboardingCompleted: Boolean(settings.onboardingCompleted),
     launchAtLogin: Boolean(settings.launchAtLogin),
+    settingsVersion:
+      isFiniteNumber(settings.settingsVersion) && settings.settingsVersion >= CURRENT_SETTINGS_VERSION
+        ? Math.floor(settings.settingsVersion)
+        : CURRENT_SETTINGS_VERSION,
   };
 }
 

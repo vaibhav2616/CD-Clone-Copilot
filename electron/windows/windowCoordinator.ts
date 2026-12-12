@@ -153,6 +153,20 @@ export function isAllowedNavigationUrl(
   }
 }
 
+export function shouldWindowBeFocusable(
+  surface: HudWindowLabel,
+  nonActivating: boolean,
+  focusUnlocked: boolean,
+): boolean {
+  if (surface === 'settings' || surface === 'snipper') {
+    return true;
+  }
+  if (!nonActivating) {
+    return true;
+  }
+  return surface === 'answer' && focusUnlocked;
+}
+
 export function shouldApplyContentProtection(
   tracker: WeakMap<object, boolean>,
   win: object,
@@ -186,7 +200,7 @@ export class WindowCoordinator {
       ? { ...initialStealth }
       : {
           excludeFromCapture: true,
-          nonActivating: true,
+          nonActivating: false,
           opaqueMode: false,
           clickThrough: false,
           opacity: 0.92,
@@ -250,6 +264,17 @@ export class WindowCoordinator {
 
     if (surface === 'pill' || surface === 'answer') {
       try {
+        win.setFocusable(
+          shouldWindowBeFocusable(
+            surface,
+            Boolean(this.stealthConfig.nonActivating),
+            this.focusUnlocked,
+          ),
+        );
+      } catch {
+        // ignore
+      }
+      try {
         if (this.stealthConfig.clickThrough) {
           win.setIgnoreMouseEvents(true, { forward: true });
         } else {
@@ -276,7 +301,7 @@ export class WindowCoordinator {
     const display = screen.getDisplayNearestPoint(cursorPoint) ?? screen.getPrimaryDisplay();
     const pillBounds = computePillTopCenterBounds(display.workArea, PILL_HEIGHT_COLLAPSED);
 
-    // 1. Pill window (non-focusable, sole audio capture owner)
+    // 1. Pill window (clickable by default; respects stealth.nonActivating opt-in)
     const pill = new BrowserWindow({
       width: pillBounds.width,
       height: pillBounds.height,
@@ -286,7 +311,11 @@ export class WindowCoordinator {
       transparent: true,
       hasShadow: false,
       resizable: false,
-      focusable: false,
+      focusable: shouldWindowBeFocusable(
+        'pill',
+        Boolean(this.stealthConfig.nonActivating),
+        this.focusUnlocked,
+      ),
       acceptFirstMouse: true,
       skipTaskbar: true,
       alwaysOnTop: true,
@@ -311,7 +340,7 @@ export class WindowCoordinator {
       }
     });
 
-    // 2. Answer window (non-focusable by default; unlocks only when follow-up input focused)
+    // 2. Answer window (clickable by default; respects stealth.nonActivating opt-in)
     const answerBounds = computeAnswerBounds(pillBounds, display.workArea);
     const answer = new BrowserWindow({
       width: answerBounds.width,
@@ -324,7 +353,11 @@ export class WindowCoordinator {
       transparent: true,
       hasShadow: false,
       resizable: true,
-      focusable: false,
+      focusable: shouldWindowBeFocusable(
+        'answer',
+        Boolean(this.stealthConfig.nonActivating),
+        this.focusUnlocked,
+      ),
       acceptFirstMouse: true,
       skipTaskbar: true,
       alwaysOnTop: true,
@@ -450,6 +483,17 @@ export class WindowCoordinator {
           // ignore
         }
         try {
+          win.setFocusable(
+            shouldWindowBeFocusable(
+              label,
+              Boolean(this.stealthConfig.nonActivating),
+              this.focusUnlocked,
+            ),
+          );
+        } catch {
+          // ignore
+        }
+        try {
           if ((label === 'pill' || label === 'answer') && this.stealthConfig.clickThrough) {
             win.setIgnoreMouseEvents(true, { forward: true });
           } else {
@@ -553,11 +597,14 @@ export class WindowCoordinator {
 
     if (label === 'answer') {
       this.focusUnlocked = Boolean(unlocked);
+      const wantFocusable = shouldWindowBeFocusable(
+        'answer',
+        Boolean(this.stealthConfig.nonActivating),
+        this.focusUnlocked,
+      );
+      win.setFocusable(wantFocusable);
       if (unlocked) {
-        win.setFocusable(true);
         win.focus();
-      } else {
-        win.setFocusable(false);
       }
       this.emitVisibility();
       this.broadcast('hud:stealth-changed', this.getStealthStatus());
@@ -627,7 +674,12 @@ export class WindowCoordinator {
       pill.showInactive();
     }
 
-    answer.setFocusable(this.focusUnlocked);
+    const answerFocusable = shouldWindowBeFocusable(
+      'answer',
+      Boolean(this.stealthConfig.nonActivating),
+      this.focusUnlocked,
+    );
+    answer.setFocusable(answerFocusable);
     this.applyCommonStealthProps(answer, 'answer');
     if (this.focusUnlocked) {
       answer.show();
@@ -653,7 +705,9 @@ export class WindowCoordinator {
   closeAnswer(): void {
     const answer = this.getWindow('answer');
     if (answer) {
-      answer.setFocusable(false);
+      answer.setFocusable(
+        shouldWindowBeFocusable('answer', Boolean(this.stealthConfig.nonActivating), false),
+      );
       answer.hide();
     }
     this.answerOpen = false;
@@ -773,7 +827,9 @@ export class WindowCoordinator {
       this.applyPillBounds();
       const answer = this.getWindow('answer');
       if (answer) {
-        answer.setFocusable(false);
+        answer.setFocusable(
+          shouldWindowBeFocusable('answer', Boolean(this.stealthConfig.nonActivating), false),
+        );
       }
       for (const win of this.getAllWindows()) {
         win.hide();
@@ -933,7 +989,9 @@ export class WindowCoordinator {
     this.applyPillBounds();
     const answer = this.getWindow('answer');
     if (answer) {
-      answer.setFocusable(false);
+      answer.setFocusable(
+        shouldWindowBeFocusable('answer', Boolean(this.stealthConfig.nonActivating), false),
+      );
     }
 
     for (const win of this.getAllWindows()) {

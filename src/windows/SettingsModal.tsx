@@ -1345,7 +1345,10 @@ export function SettingsModal({
                     />
                   </label>
 
-                  <label className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-3 cursor-pointer">
+                  <label
+                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-3 cursor-pointer"
+                    title="Optional WS_EX_NOACTIVATE mode so overlay never takes focus. Leave off if cursor clicks fail to register on your PC."
+                  >
                     <span className="text-xs">Non-Activating HUD</span>
                     <input
                       type="checkbox"

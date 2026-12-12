@@ -32,6 +32,7 @@ import {
   computeRestoredPillBounds,
   isAllowedNavigationUrl,
   shouldApplyContentProtection,
+  shouldWindowBeFocusable,
 } from '../../electron/windows/windowCoordinator';
 
 function wait(ms: number): Promise<void> {
@@ -331,5 +332,15 @@ describe('ShortcutManager & WindowCoordinator pure helpers', () => {
       width: 648,
       height: 54,
     });
+  });
+
+  it('computes focusable state from nonActivating so pill and answer stay clickable by default', () => {
+    expect(shouldWindowBeFocusable('pill', false, false)).toBe(true);
+    expect(shouldWindowBeFocusable('answer', false, false)).toBe(true);
+    expect(shouldWindowBeFocusable('pill', true, false)).toBe(false);
+    expect(shouldWindowBeFocusable('answer', true, false)).toBe(false);
+    expect(shouldWindowBeFocusable('answer', true, true)).toBe(true);
+    expect(shouldWindowBeFocusable('settings', true, false)).toBe(true);
+    expect(shouldWindowBeFocusable('snipper', true, false)).toBe(true);
   });
 });

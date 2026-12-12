@@ -170,6 +170,25 @@ describe('settingsStore', () => {
       normalizeLoadedSettings({ ...createDefaultSettings(), launchAtLogin: true }).launchAtLogin,
     ).toBe(true);
   });
+
+  it('defaults nonActivating to false and migrates legacy v1 settings.json once to clickable HUD', () => {
+    expect(createDefaultSettings().stealth.nonActivating).toBe(false);
+    expect(createDefaultSettings().settingsVersion).toBe(2);
+
+    // Legacy v1 settings without settingsVersion migrate nonActivating -> false
+    const legacy = parseSavedSettings(
+      JSON.stringify({ stealth: { nonActivating: true, clickThrough: false, opacity: 0.35 } }),
+    );
+    expect(legacy.stealth.nonActivating).toBe(false);
+    expect(legacy.settingsVersion).toBe(2);
+
+    // Explicit opt-in on v2 settings is preserved
+    const v2OptIn = parseSavedSettings(
+      JSON.stringify({ settingsVersion: 2, stealth: { nonActivating: true } }),
+    );
+    expect(v2OptIn.stealth.nonActivating).toBe(true);
+    expect(v2OptIn.settingsVersion).toBe(2);
+  });
 });
 
 describe('secretStore', () => {

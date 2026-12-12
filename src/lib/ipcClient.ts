@@ -55,7 +55,7 @@ function createFallbackSettings(): AppSettings {
     fontSize: 15,
     stealth: {
       excludeFromCapture: true,
-      nonActivating: true,
+      nonActivating: false,
       opaqueMode: false,
       clickThrough: false,
       opacity: 0.92,
@@ -89,16 +89,18 @@ function createFallbackSettings(): AppSettings {
     typerTapEnabled: false,
     keybinds: { ...DEFAULT_KEYBINDS },
     onboardingCompleted: false,
+    launchAtLogin: false,
+    settingsVersion: 2,
   };
 }
 
 function createFallbackStealth(): StealthStatus {
   return {
     captureExcluded: true,
-    nonActivating: true,
+    nonActivating: false,
     opaqueMode: false,
     clickThrough: false,
-    summary: 'Protected from screen capture · Non-activating HUD',
+    summary: 'Hidden from screen share · Glass view',
   };
 }
 
@@ -160,7 +162,7 @@ export function createFallbackBootstrap(): AppBootstrapPayload {
   const session = createFallbackSession();
   return {
     os: 'windows',
-    version: '1.0.1',
+    version: '1.0.2',
     settings: createFallbackSettings(),
     stealth: createFallbackStealth(),
     visibility: createFallbackVisibility(),
