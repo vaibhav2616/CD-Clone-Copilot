@@ -88,6 +88,20 @@ export function computeDragPosition(
   };
 }
 
+export function computeMovedBounds(
+  lockedStartBounds: RectBounds,
+  startCursor: { x: number; y: number },
+  currentCursor: { x: number; y: number },
+): RectBounds {
+  const pos = computeDragPosition(lockedStartBounds, startCursor, currentCursor);
+  return {
+    x: pos.x,
+    y: pos.y,
+    width: lockedStartBounds.width,
+    height: lockedStartBounds.height,
+  };
+}
+
 export function buildStealthStatus(
   stealth: StealthConfig,
   focusUnlocked: boolean,
@@ -301,8 +315,11 @@ export class WindowCoordinator {
     const display = screen.getDisplayNearestPoint(cursorPoint) ?? screen.getPrimaryDisplay();
     const pillBounds = computePillTopCenterBounds(display.workArea, PILL_HEIGHT_COLLAPSED);
 
-    // 1. Pill window (clickable by default; respects stealth.nonActivating opt-in)
+    const winToolbarOpt = process.platform === 'win32' ? { type: 'toolbar' as const } : {};
+
+    // 1. Pill window (clickable by default; WS_EX_TOOLWINDOW keeps it off taskbar/Alt+Tab)
     const pill = new BrowserWindow({
+      ...winToolbarOpt,
       width: pillBounds.width,
       height: pillBounds.height,
       x: pillBounds.x,
@@ -340,9 +357,10 @@ export class WindowCoordinator {
       }
     });
 
-    // 2. Answer window (clickable by default; respects stealth.nonActivating opt-in)
+    // 2. Answer window (clickable by default; WS_EX_TOOLWINDOW keeps it off taskbar/Alt+Tab)
     const answerBounds = computeAnswerBounds(pillBounds, display.workArea);
     const answer = new BrowserWindow({
+      ...winToolbarOpt,
       width: answerBounds.width,
       height: answerBounds.height,
       minWidth: 520,
@@ -382,6 +400,7 @@ export class WindowCoordinator {
 
     // 3. Snipper window (focusable overlay over cursor display for Esc cancellation)
     const snipper = new BrowserWindow({
+      ...winToolbarOpt,
       x: display.bounds.x,
       y: display.bounds.y,
       width: display.bounds.width,
@@ -415,6 +434,7 @@ export class WindowCoordinator {
 
     // 4. Settings & Onboarding window (focusable, centered on active display)
     const settingsWin = new BrowserWindow({
+      ...winToolbarOpt,
       width: SETTINGS_DEFAULT_WIDTH,
       height: SETTINGS_DEFAULT_HEIGHT,
       minWidth: 720,
@@ -619,16 +639,19 @@ export class WindowCoordinator {
     }
   }
 
-  private applyPillBounds(): void {
-    const pill = this.getWindow('pill');
-    if (!pill) return;
-    const [x, y] = pill.getPosition();
-    const targetH = this.pillPopoverOpen
+  private getPillTargetHeight(): number {
+    return this.pillPopoverOpen
       ? PILL_HEIGHT_POPOVER
       : this.pillBannerOpen
         ? PILL_HEIGHT_BANNER
         : PILL_HEIGHT_COLLAPSED;
-    pill.setBounds({ x, y, width: PILL_WIDTH, height: targetH });
+  }
+
+  private applyPillBounds(): void {
+    const pill = this.getWindow('pill');
+    if (!pill) return;
+    const [x, y] = pill.getPosition();
+    pill.setBounds({ x, y, width: PILL_WIDTH, height: this.getPillTargetHeight() }, false);
   }
 
   setPillPopover(expanded: boolean): void {
@@ -757,7 +780,7 @@ export class WindowCoordinator {
       const [w, h] = settingsWin.getSize();
       const x = Math.round(wa.x + Math.max(0, (wa.width - w) / 2));
       const y = Math.round(wa.y + Math.max(0, (wa.height - h) / 2));
-      settingsWin.setPosition(x, y);
+      settingsWin.setBounds({ x, y, width: w, height: h }, false);
       this.settingsCentered = true;
     }
 
@@ -868,9 +891,15 @@ export class WindowCoordinator {
 
     const { screen } = getElectron();
     const startCursor = screen.getCursorScreenPoint();
-    const [startX, startY] = win.getPosition();
-    const startPos = { x: startX, y: startY };
-    let lastPos = { x: startX, y: startY };
+    const rawBounds = win.getBounds();
+    // Lock dimensions at drag start so fractional-DPI (e.g. 125%) moves never grow the window.
+    const lockedStartBounds: RectBounds = {
+      x: rawBounds.x,
+      y: rawBounds.y,
+      width: surface === 'pill' ? PILL_WIDTH : rawBounds.width,
+      height: surface === 'pill' ? this.getPillTargetHeight() : rawBounds.height,
+    };
+    let lastPos = { x: lockedStartBounds.x, y: lockedStartBounds.y };
     let ticks = 0;
 
     this.dragSurface = surface;
@@ -881,11 +910,11 @@ export class WindowCoordinator {
         return;
       }
       const curr = screen.getCursorScreenPoint();
-      const next = computeDragPosition(startPos, startCursor, curr);
-      if (next.x !== lastPos.x || next.y !== lastPos.y) {
-        lastPos = next;
+      const nextBounds = computeMovedBounds(lockedStartBounds, startCursor, curr);
+      if (nextBounds.x !== lastPos.x || nextBounds.y !== lastPos.y) {
+        lastPos = { x: nextBounds.x, y: nextBounds.y };
         try {
-          win.setPosition(next.x, next.y);
+          win.setBounds(nextBounds, false);
         } catch {
           this.endDrag();
         }
@@ -909,13 +938,29 @@ export class WindowCoordinator {
     if (!this.hudVisible) return;
     const pill = this.getWindow('pill');
     if (pill && pill.isVisible()) {
-      const [px, py] = pill.getPosition();
-      pill.setPosition(Math.round(px + dx), Math.round(py + dy));
+      const pb = pill.getBounds();
+      pill.setBounds(
+        {
+          x: Math.round(pb.x + dx),
+          y: Math.round(pb.y + dy),
+          width: PILL_WIDTH,
+          height: this.getPillTargetHeight(),
+        },
+        false,
+      );
     }
     const answer = this.getWindow('answer');
     if (answer && answer.isVisible()) {
-      const [ax, ay] = answer.getPosition();
-      answer.setPosition(Math.round(ax + dx), Math.round(ay + dy));
+      const ab = answer.getBounds();
+      answer.setBounds(
+        {
+          x: Math.round(ab.x + dx),
+          y: Math.round(ab.y + dy),
+          width: ab.width,
+          height: ab.height,
+        },
+        false,
+      );
     }
   }
 

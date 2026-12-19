@@ -202,6 +202,29 @@ async function runSmokeTest() {
       }
     }
 
+    if (process.platform === 'win32' && payload.exStyles && typeof payload.exStyles === 'object') {
+      const exEntries = Object.entries(payload.exStyles);
+      assert.equal(exEntries.length, windowsCount);
+      for (const [key, val] of exEntries) {
+        const flags = Number.parseInt(String(val), 16);
+        assert.equal(
+          (flags & 0x80) !== 0,
+          true,
+          `Expected window ${key} to have WS_EX_TOOLWINDOW (0x80) to stay off taskbar, got ${val}`,
+        );
+        assert.equal(
+          (flags & 0x40000) !== 0,
+          false,
+          `Expected window ${key} NOT to have WS_EX_APPWINDOW (0x40000), got ${val}`,
+        );
+        assert.equal(
+          (flags & 0x8000000) !== 0,
+          false,
+          `Expected window ${key} NOT to have WS_EX_NOACTIVATE (0x8000000), got ${val}`,
+        );
+      }
+    }
+
     assert.equal(
       payload.launchAtLogin,
       false,

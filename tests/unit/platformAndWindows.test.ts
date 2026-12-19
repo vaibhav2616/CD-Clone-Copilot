@@ -28,6 +28,7 @@ import {
   buildStealthStatus,
   computeAnswerBounds,
   computeDragPosition,
+  computeMovedBounds,
   computePillTopCenterBounds,
   computeRestoredPillBounds,
   isAllowedNavigationUrl,
@@ -342,5 +343,18 @@ describe('ShortcutManager & WindowCoordinator pure helpers', () => {
     expect(shouldWindowBeFocusable('answer', true, true)).toBe(true);
     expect(shouldWindowBeFocusable('settings', true, false)).toBe(true);
     expect(shouldWindowBeFocusable('snipper', true, false)).toBe(true);
+  });
+
+  it('preserves locked width and height during drag moves to prevent fractional-DPI growth', () => {
+    const startBounds = { x: 444, y: 14, width: 648, height: 54 };
+    const startCursor = { x: 600, y: 30 };
+    const moved = computeMovedBounds(startBounds, startCursor, { x: 725, y: 95 });
+    expect(moved).toEqual({ x: 569, y: 79, width: 648, height: 54 });
+    // Even after many sequential steps using locked startBounds, size never drifts
+    for (let i = 1; i <= 50; i++) {
+      const next = computeMovedBounds(startBounds, startCursor, { x: 600 + i * 3, y: 30 + i });
+      expect(next.width).toBe(648);
+      expect(next.height).toBe(54);
+    }
   });
 });

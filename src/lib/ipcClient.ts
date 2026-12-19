@@ -162,7 +162,7 @@ export function createFallbackBootstrap(): AppBootstrapPayload {
   const session = createFallbackSession();
   return {
     os: 'windows',
-    version: '1.0.2',
+    version: '1.0.3',
     settings: createFallbackSettings(),
     stealth: createFallbackStealth(),
     visibility: createFallbackVisibility(),

@@ -109,20 +109,21 @@ async function cleanupRuntime(): Promise<void> {
   }
 }
 
-function readWin32DisplayAffinities(
+function readWin32WindowChecks(
   windows: Electron.BrowserWindow[],
-): Record<string, string> | null {
+): { affinities: Record<string, string>; exStyles: Record<string, string> } | null {
   if (process.platform !== 'win32') return null;
   const hwnds = windows.map((win) => {
     const buf = win.getNativeWindowHandle();
     return buf.length === 8 ? Number(buf.readBigUInt64LE(0)) : buf.readUInt32LE(0);
   });
   const ps = [
-    'Add-Type -TypeDefinition \'using System; using System.Runtime.InteropServices; public class AffinityCheck { [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint dwAffinity); }\'',
+    'Add-Type -TypeDefinition \'using System; using System.Runtime.InteropServices; public class AffinityCheck { [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint dwAffinity); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex); }\'',
     `$hwnds = @(${hwnds.join(',')})`,
-    '$res = @{}',
-    'for ($i = 0; $i -lt $hwnds.Count; $i++) { [uint32]$aff = 0; [void][AffinityCheck]::GetWindowDisplayAffinity([IntPtr]::new($hwnds[$i]), [ref]$aff); $res[$i.ToString()] = ("0x" + $aff.ToString("X")) }',
-    '$res | ConvertTo-Json -Compress',
+    '$affs = @{}',
+    '$exs = @{}',
+    'for ($i = 0; $i -lt $hwnds.Count; $i++) { $h = [IntPtr]::new($hwnds[$i]); [uint32]$aff = 0; [void][AffinityCheck]::GetWindowDisplayAffinity($h, [ref]$aff); $ex = [AffinityCheck]::GetWindowLong($h, -20); $affs[$i.ToString()] = ("0x" + $aff.ToString("X")); $exs[$i.ToString()] = ("0x" + $ex.ToString("X")) }',
+    '@{ affinities = $affs; exStyles = $exs } | ConvertTo-Json -Compress',
   ].join('; ');
   try {
     const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
@@ -130,7 +131,10 @@ function readWin32DisplayAffinities(
       windowsHide: true,
       timeout: 10_000,
     }).trim();
-    return JSON.parse(out) as Record<string, string>;
+    return JSON.parse(out) as {
+      affinities: Record<string, string>;
+      exStyles: Record<string, string>;
+    };
   } catch {
     return null;
   }
@@ -159,7 +163,9 @@ async function runSmokeTest(): Promise<void> {
     windowCoordinator.openSettings();
     await new Promise((resolve) => setTimeout(resolve, 120));
 
-    const affinities = readWin32DisplayAffinities(windows);
+    const winChecks = readWin32WindowChecks(windows);
+    const affinities = winChecks?.affinities ?? null;
+    const exStyles = winChecks?.exStyles ?? null;
 
     windowCoordinator.closeSnipper();
     windowCoordinator.closeAnswer();
@@ -182,6 +188,7 @@ async function runSmokeTest(): Promise<void> {
       windowCount: windows.length,
       captureExcluded: stealthStatus.captureExcluded,
       affinities,
+      exStyles,
       nonActivating: stealthStatus.nonActivating,
       clickThrough: bootstrap.settings.stealth.clickThrough,
       launchAtLogin: Boolean(bootstrap.settings.launchAtLogin),
