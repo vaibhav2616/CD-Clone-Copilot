@@ -467,7 +467,6 @@ export function CommandPill({
         {/* Drag Grip + Stealth LED */}
         <div
           className="flex items-center gap-1.5 pl-0.5 pr-1 py-1 shrink-0"
-          title={stealth.summary}
         >
           <GripVertical className="w-3.5 h-3.5 text-slate-500 pointer-events-none" />
           <span
@@ -490,7 +489,6 @@ export function CommandPill({
             aria-label={`Snap screen (${settings.keybinds.snapScreen})`}
             aria-disabled={Boolean(aiBlockedReason)}
             onClick={handleSnap}
-            title={aiBlockedReason ?? `Snap screen & solve (${settings.keybinds.snapScreen})`}
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
               aiBlockedReason
                 ? 'opacity-55 text-rose-300 hover:bg-rose-500/15 cursor-not-allowed'
@@ -509,7 +507,6 @@ export function CommandPill({
             aria-label={`Snip region (${settings.keybinds.snipRegion})`}
             aria-disabled={Boolean(aiBlockedReason)}
             onClick={handleSnip}
-            title={aiBlockedReason ?? `Snip screen region (${settings.keybinds.snipRegion})`}
             className={`inline-flex items-center justify-center rounded-lg p-1.5 transition-colors ${
               aiBlockedReason
                 ? 'opacity-55 text-rose-300 hover:bg-rose-500/15 cursor-not-allowed'
@@ -535,11 +532,6 @@ export function CommandPill({
             aria-pressed={listening}
             aria-disabled={Boolean(!listening && voiceBlockedReason)}
             onClick={handleToggleMic}
-            title={
-              !listening && voiceBlockedReason
-                ? voiceBlockedReason
-                : `Toggle real-time speech listening (${settings.keybinds.toggleVoice})`
-            }
             className={`relative inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
               listening
                 ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 cursor-pointer'
@@ -563,7 +555,6 @@ export function CommandPill({
             data-testid="pill-audio-mode-btn"
             aria-label={`Audio source mode: ${settings.audioSourceMode}`}
             onClick={handleCycleAudioMode}
-            title="Cycle audio source: Dual / Loopback (System) / Mic"
             className="rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-slate-400 hover:text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
           >
             {settings.audioSourceMode === 'dual'
@@ -579,11 +570,6 @@ export function CommandPill({
             aria-label="Toggle Live Watch"
             aria-pressed={settings.liveWatchEnabled}
             onClick={handleToggleLiveWatch}
-            title={
-              settings.liveWatchEnabled
-                ? `Live Watch active (every ${Math.round(settings.liveWatchIntervalMs / 1000)}s)`
-                : 'Enable Live Watch auto-solve on screen changes'
-            }
             className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[10px] font-mono transition-colors cursor-pointer ${
               settings.liveWatchEnabled
                 ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
@@ -645,7 +631,6 @@ export function CommandPill({
             aria-label={`Toggle Answer Deck (${settings.keybinds.openChat})`}
             aria-pressed={answerOpen}
             onClick={handleToggleAnswer}
-            title={`Toggle Answer & Chat Deck (${settings.keybinds.openChat})`}
             className={`rounded-lg p-1.5 transition-colors cursor-pointer ${
               answerOpen
                 ? 'bg-white/15 text-white'
@@ -660,7 +645,6 @@ export function CommandPill({
             data-testid="pill-settings-btn"
             aria-label={`Open Settings (${settings.keybinds.openSettings})`}
             onClick={() => handleOpenSettings()}
-            title={`Settings & API Keys (${settings.keybinds.openSettings})`}
             className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             {stealth.captureExcluded ? (
@@ -679,7 +663,6 @@ export function CommandPill({
               collapseAllMenus();
               void ipcClient.toggleClickThrough();
             }}
-            title={`Click-through overlay (${settings.keybinds.toggleClickThrough})`}
             className={`rounded-lg p-1.5 transition-colors cursor-pointer ${
               settings.stealth.clickThrough
                 ? 'bg-amber-500/20 text-amber-300'
@@ -697,7 +680,6 @@ export function CommandPill({
               collapseAllMenus();
               void ipcClient.toggleVisibility();
             }}
-            title={`Hide / Show HUD (${settings.keybinds.toggleVisibility})`}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-slate-100 transition-colors cursor-pointer"
           >
             {stealth.clickThrough ? (
@@ -718,7 +700,6 @@ export function CommandPill({
               }
               void ipcClient.panicWipe();
             }}
-            title={`Panic Wipe: hide all, stop audio & clear active session (${settings.keybinds.panicWipe})`}
             className="rounded-lg p-1.5 text-rose-400/80 hover:bg-rose-500/20 hover:text-rose-200 transition-colors cursor-pointer"
           >
             <Flame className="w-3.5 h-3.5" />
@@ -743,7 +724,7 @@ export function CommandPill({
           className="mx-auto mt-1 max-w-[600px] flex items-center gap-1.5 rounded-lg border border-rose-400/35 bg-[#0b0d12]/95 px-2.5 py-1 text-[10px] text-rose-200 shadow-lg"
         >
           <AlertCircle className="w-3 h-3 text-rose-300 shrink-0" />
-          <span className="truncate" title={activeBannerText}>
+          <span className="truncate">
             {activeBannerText}
           </span>
           {(errorNeedsSettingsAction(activeBannerText) ||

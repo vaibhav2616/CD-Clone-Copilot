@@ -138,6 +138,7 @@ describe('CommandPill', () => {
 
     expect(screen.getByTestId('pill-status-banner')).toBeInTheDocument();
     expect(screen.getByTestId('pill-status-banner').textContent).toContain('Gemini');
+    expect(screen.getByTestId('command-pill').querySelectorAll('[title]')).toHaveLength(0);
     expect(mockApi.setPillHeight).toHaveBeenCalledWith('banner');
 
     // 2. With Gemini key configured, readiness alert disappears and Snap/Snip/Voice/Settings/Panic invoke window.cluely
@@ -152,6 +153,7 @@ describe('CommandPill', () => {
     );
 
     expect(screen.queryByTestId('pill-status-banner')).toBeNull();
+    expect(screen.getByTestId('command-pill').querySelectorAll('[title]')).toHaveLength(0);
     expect(mockApi.setPillHeight).toHaveBeenCalledWith('collapsed');
 
     // Open 14-skill dropdown and verify all 14 skills render without React setState-in-render errors
@@ -269,6 +271,7 @@ describe('AnswerDeck & CodeSidebar', () => {
     fireEvent.click(screen.getByTestId('next-entry-btn'));
     expect(screen.getByTestId('entry-nav-indicator')).toHaveTextContent('2/2');
     expect(screen.getByTestId('code-sidebar').textContent).toContain('vector<int> twoSum()');
+    expect(screen.getByTestId('answer-deck').querySelectorAll('[title]')).toHaveLength(0);
 
     // CodeSidebar Copy / Auto-Type / Tap-to-Type buttons
     fireEvent.click(screen.getByTestId('sidebar-copy-btn'));

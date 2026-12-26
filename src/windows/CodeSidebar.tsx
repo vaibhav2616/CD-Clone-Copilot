@@ -89,7 +89,6 @@ export function CodeSidebar({
               setCopiedKey(activeSnippet.key);
             }}
             className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer"
-            title="Copy snippet to clipboard"
           >
             {copiedKey === activeSnippet.key ? (
               <>
@@ -110,11 +109,6 @@ export function CodeSidebar({
             aria-label="Auto-Type code"
             disabled={isBusy}
             onClick={() => void ipcClient.startTyper({ text: activeSnippet.code })}
-            title={
-              settings.typerDelaySecs > 0
-                ? `Auto-Type after ${settings.typerDelaySecs}s countdown (${settings.typerWpm} WPM)`
-                : `Auto-Type into target editor (${settings.typerWpm} WPM)`
-            }
             className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-45 text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
           >
             <Play className="w-2.5 h-2.5" />
@@ -133,7 +127,6 @@ export function CodeSidebar({
                 void ipcClient.tapTyper({ text: activeSnippet.code });
               }
             }}
-            title="Tap-to-Type: emit 1 character per keystroke (Esc cancels)"
             className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] border cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
               isTap
                 ? 'bg-amber-500/25 border-amber-400/40 text-amber-200'

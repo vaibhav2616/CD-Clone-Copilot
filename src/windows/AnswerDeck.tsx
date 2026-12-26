@@ -352,7 +352,6 @@ export function AnswerDeck({
                 if (prev) void ipcClient.selectChat(prev.id);
               }}
               className="rounded-lg p-1 text-slate-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-              title="Previous chat session"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -360,7 +359,6 @@ export function AnswerDeck({
             <span
               data-testid="active-chat-title"
               className="text-xs font-medium text-slate-100 truncate max-w-[140px]"
-              title={activeChat?.title}
             >
               {activeChat?.title ?? 'Chat 1'}
             </span>
@@ -375,7 +373,6 @@ export function AnswerDeck({
                 if (next) void ipcClient.selectChat(next.id);
               }}
               className="rounded-lg p-1 text-slate-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-              title="Next chat session"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -390,7 +387,6 @@ export function AnswerDeck({
               aria-label="New chat session"
               onClick={() => void ipcClient.createChat()}
               className="inline-flex items-center gap-0.5 rounded-lg border border-white/10 bg-white/[0.05] hover:bg-white/10 px-2 py-0.5 text-[10px] text-emerald-200 cursor-pointer ml-1"
-              title="Create new chat session"
             >
               <Plus className="w-3 h-3" />
               <span>New Chat</span>
@@ -404,7 +400,6 @@ export function AnswerDeck({
                 if (activeChat) void ipcClient.deleteChat(activeChat.id);
               }}
               className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
-              title="Delete current chat session"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -420,7 +415,6 @@ export function AnswerDeck({
                 disabled={entries.length === 0 || clampedEntryIndex <= 0}
                 onClick={() => stepEntry(-1)}
                 className="rounded px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                title={`Previous entry (${settings.keybinds.previousResponse})`}
               >
                 Prev
               </button>
@@ -437,7 +431,6 @@ export function AnswerDeck({
                 disabled={entries.length === 0 || clampedEntryIndex >= entries.length - 1}
                 onClick={() => stepEntry(1)}
                 className="rounded px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                title={`Next entry (${settings.keybinds.nextResponse})`}
               >
                 Next
               </button>
@@ -454,7 +447,6 @@ export function AnswerDeck({
                   ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
                   : 'text-slate-300 hover:bg-white/10'
               }`}
-              title="Toggle Code Sidebar"
             >
               {showCodeSidebar ? (
                 <PanelRightClose className="w-3.5 h-3.5" />
@@ -470,7 +462,6 @@ export function AnswerDeck({
               aria-label="Clear all chats"
               onClick={() => void ipcClient.clearAllChats()}
               className="rounded-lg px-2 py-1 text-[10px] text-slate-400 hover:bg-white/10 hover:text-slate-100 cursor-pointer"
-              title="Clear all chat history"
             >
               Clear
             </button>
@@ -481,7 +472,6 @@ export function AnswerDeck({
               aria-label="Close Answer Deck"
               onClick={() => void ipcClient.closeAnswer()}
               className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
-              title="Close Answer Deck"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -712,11 +702,6 @@ export function AnswerDeck({
                   ? 'bg-cyan-500/25 text-cyan-200 led-pulse'
                   : 'text-slate-400 hover:bg-white/10 hover:text-slate-200'
               }`}
-              title={
-                !listening && !readiness.sttReady
-                  ? readiness.sttReason
-                  : `Toggle Voice (${settings.keybinds.toggleVoice})`
-              }
             >
               {listening ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
             </button>
@@ -753,7 +738,6 @@ export function AnswerDeck({
               disabled={!followUp.trim()}
               onClick={() => void handleSubmitFollowUp()}
               className="rounded-lg p-1.5 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-              title="Send follow-up (Enter)"
             >
               <CornerDownLeft className="w-3.5 h-3.5" />
             </button>
